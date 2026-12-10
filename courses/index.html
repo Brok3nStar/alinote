@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="#1E7B4E">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liste de courses – comparateur de prix</title>
+<style>
+:root{
+  --paper:#F5F6F1; --card:#FFFFFF; --ink:#1B2A22; --muted:#66736B; --line:#DFE4DB;
+  --green:#1E7B4E; --greenbg:#E3F1E8; --amber:#B8741A; --amberbg:#FBF0DC; --red:#B3392F;
+  --bar:#C9D1C8; --field:#FFFFFF;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#131A16;--card:#1B2420;--ink:#E7EEE9;--muted:#93A199;--line:#2C3832;
+  --green:#58C48B;--greenbg:#1D3B2B;--amber:#E8B162;--amberbg:#3A2F1B;--red:#EE7A70;--bar:#3A4640;--field:#161E1A;}
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;line-height:1.45}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;
+  border-bottom:2px solid var(--ink);padding-bottom:0}
+h1{margin:0 0 10px;font-size:2rem;letter-spacing:-.02em;font-weight:800}
+nav{display:flex;gap:4px}
+nav button{font:inherit;font-weight:600;background:none;border:0;border-bottom:4px solid transparent;
+  padding:10px 16px;color:var(--muted);cursor:pointer;margin-bottom:-2px}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--green)}
+nav button:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+section.tab[hidden]{display:none}
+.tab{padding-top:22px}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+input,select,button.btn{font:inherit;color:var(--ink)}
+input[type=text],input[type=number],input[type=date],select{
+  background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+input:focus,select:focus{border-color:var(--green)}
+.controls input[type=text]{flex:1 1 240px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:5px 9px;font-size:.85rem}
+.btn.danger{color:var(--red)}
+
+/* wins */
+.wins{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:22px}
+.wins h2{margin:0 0 4px;font-size:1rem}
+.wins p{margin:0 0 12px;color:var(--muted);font-size:.88rem}
+.wins .row{display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:10px;margin:5px 0;font-size:.92rem}
+.track{background:var(--paper);border-radius:99px;height:12px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--green);border-radius:99px}
+.wins b{text-align:right;font-variant-numeric:tabular-nums}
+
+/* article rows */
+.list{display:grid;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;
+  display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(150px,.9fr) minmax(220px,1.6fr);gap:18px;align-items:center}
+.item .name{font-weight:700;font-size:1.05rem}
+.item .cat{color:var(--muted);font-size:.85rem}
+.best .price{font-size:1.7rem;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+.best .price small{font-size:.85rem;font-weight:600;color:var(--muted);letter-spacing:0}
+.best .where{margin-top:3px;font-weight:600}
+.best .eco{display:inline-block;margin-top:4px;background:var(--greenbg);color:var(--green);border-radius:99px;padding:1px 9px;font-size:.8rem;font-weight:700}
+.warn{display:inline-block;margin-top:4px;background:var(--amberbg);color:var(--amber);border-radius:99px;padding:1px 9px;font-size:.8rem;font-weight:600}
+.bars{display:grid;gap:5px}
+.bars .b{display:grid;grid-template-columns:92px 1fr 74px;align-items:center;gap:8px;font-size:.84rem}
+.bars .b span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .b em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bars .bar{height:9px;border-radius:99px;background:var(--bar)}
+.bars .b.win .bar{background:var(--green)}
+.bars .b.win span:first-child,.bars .b.win em{color:var(--ink);font-weight:700}
+.bars .solo{color:var(--muted);font-size:.85rem}
+.item.empty{opacity:.65;grid-template-columns:1fr}
+.note{color:var(--muted);font-size:.88rem;margin:14px 2px}
+.vide{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:30px;text-align:center;color:var(--muted)}
+
+/* database */
+.sub{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.sub button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--muted);
+  border-radius:99px;padding:7px 16px;cursor:pointer}
+.sub button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel h2{margin:0 0 12px;font-size:1.05rem}
+.form{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end}
+.form label{display:grid;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted)}
+.form .span2{grid-column:span 2}
+.form .span3{grid-column:span 3}
+.br{color:var(--muted);font-weight:400;font-size:.78em;letter-spacing:0}
+td .br{margin-left:6px}
+.preview{margin:12px 0 0;padding:10px 14px;border-radius:8px;background:var(--greenbg);color:var(--green);font-weight:700;min-height:42px;display:flex;align-items:center}
+.preview.off{background:var(--paper);color:var(--muted);font-weight:500}
+.actions{display:flex;gap:8px;margin-top:12px}
+.tablewrap{overflow-x:auto;margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{text-align:left;font-size:.8rem;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:8px 8px;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td input[type=text]{width:100%}
+tr.editing td{background:var(--amberbg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:5px 6px 5px 14px;font-weight:600}
+.chip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1;padding:2px 8px;border-radius:99px}
+.chip button:hover{color:var(--red)}
+.inline{display:flex;gap:8px;flex-wrap:wrap}
+.inline input{flex:1 1 200px}
+.save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:28px;color:var(--muted);font-size:.88rem}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+/* courses */
+#progress{margin-bottom:14px}
+#progress .totals{display:flex;gap:12px;margin-top:12px}
+#progress .totals div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+#progress .totals small{display:block;color:var(--muted);font-size:.8rem;font-weight:600}
+#progress .totals b{font-size:1.35rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#progress .txt{font-weight:700;margin-bottom:6px}
+.group{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.group h3{margin:0;padding:11px 16px;font-size:.98rem;background:var(--greenbg);color:var(--green);display:flex;justify-content:space-between}
+.group h3 span{font-weight:600}
+.shopitem{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.shopitem:first-of-type{border-top:0}
+.shopitem label,.pick{display:flex;align-items:center;gap:14px;flex:1;padding:12px 8px 12px 16px;cursor:pointer;min-width:0}
+.shopitem input,.pick input{width:24px;height:24px;accent-color:var(--green);flex:none;margin:0}
+.sn{font-weight:600;font-size:1.05rem;flex:1;min-width:0}
+.sp{display:block;color:var(--muted);font-size:.82rem;font-weight:400;font-variant-numeric:tabular-nums}
+.shopitem.done .sn{text-decoration:line-through;color:var(--muted);font-weight:500}
+.shopitem.done .sp{opacity:.55}
+.qty{display:flex;align-items:center;gap:2px;flex:none}
+.qty button{width:34px;height:34px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;font-size:1.2rem;line-height:1;cursor:pointer}
+.qty button:hover{border-color:var(--ink)}
+.qty b{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.shopitem.done .qty{opacity:.5}
+.shopitem .rm{border:0;background:none;color:var(--muted);font-size:1.4rem;cursor:pointer;padding:10px 16px}
+.shopitem .rm:hover{color:var(--red)}
+.shopitem .pf{border:1px solid var(--line);background:none;color:var(--muted);border-radius:8px;width:34px;height:34px;font-size:1.05rem;cursor:pointer;flex:none;line-height:1}
+.shopitem .pf:hover{color:var(--amber);border-color:var(--amber)}
+.shopitem .pf.on{color:var(--amber);border-color:var(--amber);background:var(--amberbg)}
+.sp .star{color:var(--amber);font-weight:700}
+#prefpop{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:8px;width:340px;max-height:70vh;overflow:auto}
+#prefpop[hidden]{display:none}
+#prefpop h4{margin:4px 8px 8px;font-size:.95rem}
+#prefpop .hint{margin:0 8px 8px;font-size:.8rem;color:var(--muted)}
+#prefpop button{display:flex;width:100%;align-items:baseline;gap:8px;text-align:left;background:none;border:0;border-radius:8px;padding:8px;cursor:pointer;color:var(--ink);font:inherit}
+#prefpop button:hover{background:var(--greenbg)}
+#prefpop button.cur{background:var(--amberbg)}
+#prefpop button small{color:var(--muted);margin-left:auto;white-space:nowrap}
+#prefpop .grp{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 8px 2px}
+.picklist{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pick{border-top:1px solid var(--line)}
+.pick:first-child{border-top:0}
+.pick span{flex:1;min-width:0;font-weight:600}
+.pick small{display:block;color:var(--muted);font-weight:400;font-size:.82rem}
+.pick em{font-style:normal;color:var(--muted);font-size:.85rem;text-align:right}
+.pick:has(input:checked){background:var(--greenbg)}
+@media (max-width:760px){
+  .item{grid-template-columns:1fr;gap:10px}
+  .form{grid-template-columns:1fr 1fr}.form .span2,.form .span3{grid-column:span 2}
+  h1{font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+.joinbox{position:fixed;inset:0;z-index:50;background:var(--paper);display:grid;place-items:center;padding:24px;text-align:center}.joinbox>div{max-width:380px}.joinbox h2{font-size:1.5rem;margin:0 0 10px}.joinbox p{color:var(--muted);line-height:1.5;margin:0 0 18px}
+body{padding-bottom:56px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Liste de courses</h1>
+    <nav role="tablist">
+      <button role="tab" id="t-best" aria-selected="true" data-tab="best">Meilleurs prix</button>
+      <button role="tab" id="t-shop" aria-selected="false" data-tab="shop">Courses</button>
+      <button role="tab" id="t-db" aria-selected="false" data-tab="db">Base de données</button>
+    </nav>
+  </header>
+
+  <section class="tab" id="tab-best" aria-labelledby="t-best">
+    <div id="wins"></div>
+    <div class="controls">
+      <input type="text" id="q" placeholder="Rechercher un article…" aria-label="Rechercher un article">
+      <select id="fcat" aria-label="Catégorie"></select>
+      <select id="sort" aria-label="Tri">
+        <option value="az">Tri : A → Z</option>
+        <option value="eco">Tri : plus grosse économie</option>
+        <option value="cat">Tri : par catégorie</option>
+      </select>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="note" id="bestnote"></p>
+  </section>
+
+  <section class="tab" id="tab-shop" aria-labelledby="t-shop" hidden>
+    <div class="sub" role="tablist">
+      <button role="tab" data-shop="list" aria-selected="true">Ma liste <span id="shopcount"></span></button>
+      <button role="tab" data-shop="pick" aria-selected="false">Choisir des articles</button>
+    </div>
+    <div id="shop-list">
+      <div id="progress"></div>
+      <div class="controls">
+        <select id="gmode" aria-label="Regrouper par">
+          <option value="store">Regrouper par magasin le moins cher</option>
+          <option value="cat">Regrouper par catégorie</option>
+        </select>
+        <button class="btn" id="untick">Tout décocher</button>
+        <button class="btn" id="rmdone">Retirer les articles cochés</button>
+        <button class="btn danger" id="clearall">Vider la liste</button>
+      </div>
+      <div id="shoplist"></div>
+    </div>
+    <div id="shop-pick" hidden>
+      <div class="controls">
+        <input type="text" id="sq" placeholder="Rechercher un article…" aria-label="Rechercher un article">
+        <select id="scat" aria-label="Catégorie"></select>
+      </div>
+      <div class="picklist" id="picklist"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-db" aria-labelledby="t-db" hidden>
+    <div class="sub" role="tablist">
+      <button role="tab" data-sub="prix" aria-selected="true">Prix relevés</button>
+      <button role="tab" data-sub="articles" aria-selected="false">Articles</button>
+      <button role="tab" data-sub="magasins" aria-selected="false">Magasins</button>
+    </div>
+
+    <div id="sub-prix">
+      <div class="panel">
+        <h2 id="formtitle">Ajouter un prix</h2>
+        <div class="form">
+          <label class="span3">Article<input type="text" id="f-art" list="artlist" placeholder="Écris ou choisis un article" autocomplete="off"></label>
+          <datalist id="artlist"></datalist>
+          <label class="span3">Marque (facultatif)<input type="text" id="f-brand" list="brands" placeholder="ex. Barilla" autocomplete="off"></label>
+          <datalist id="brands"></datalist>
+          <label class="span2">Magasin<select id="f-store"></select></label>
+          <label>Prix payé (€)<input type="number" id="f-price" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Quantité<input type="number" id="f-qty" step="any" min="0" inputmode="decimal"></label>
+          <label>Unité<select id="f-unit"></select></label>
+          <label>Date<input type="date" id="f-date"></label>
+        </div>
+        <div class="preview off" id="preview" aria-live="polite"></div>
+        <div class="actions">
+          <button class="btn primary" id="f-save">Ajouter le prix</button>
+          <button class="btn" id="f-cancel" hidden>Annuler</button>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:18px">
+        <input type="text" id="pq" placeholder="Filtrer les relevés (article ou magasin)…" aria-label="Filtrer les relevés">
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Article</th><th>Magasin</th><th class="num">Payé</th><th class="num">Quantité</th><th>Unité</th><th class="num">Prix unitaire</th><th>Date</th><th></th></tr></thead>
+        <tbody id="ptable"></tbody>
+      </table></div>
+      <p class="note" id="pnote"></p>
+    </div>
+
+    <div id="sub-articles" hidden>
+      <div class="panel">
+        <h2>Ajouter un article</h2>
+        <div class="inline">
+          <input type="text" id="n-art" placeholder="Nom de l’article" aria-label="Nom de l’article">
+          <input type="text" id="n-cat" list="cats" placeholder="Catégorie" aria-label="Catégorie">
+          <datalist id="cats"></datalist>
+          <button class="btn primary" id="n-add">Ajouter l’article</button>
+        </div>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Article</th><th>Catégorie</th><th class="num">Prix relevés</th><th></th></tr></thead>
+        <tbody id="atable"></tbody>
+      </table></div>
+    </div>
+
+    <div id="sub-magasins" hidden>
+      <div class="panel">
+        <h2>Ajouter un magasin</h2>
+        <div class="inline">
+          <input type="text" id="n-store" placeholder="Nom du magasin" aria-label="Nom du magasin">
+          <button class="btn primary" id="s-add">Ajouter le magasin</button>
+        </div>
+        <div class="chips" id="schips"></div>
+      </div>
+    </div>
+
+    <div class="save">
+      <span>Les données se synchronisent avec le Drive (pastille en bas à droite). Sauvegarde manuelle :</span>
+      <button class="btn small" id="exp">Exporter (.json)</button>
+      <button class="btn small" id="imp">Importer…</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="sync.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+const DEFAULT = {"stores":[],"articles":[],"prices":[],"list":[],"dateFixed":true};
+const UNITS = {'g':[0.001,'kg'],'kg':[1,'kg'],'mL':[0.001,'L'],'cL':[0.01,'L'],'L':[1,'L'],'pièce':[1,'pièce'],'m':[1,'m'],'prix déjà unitaire':[1,'unité']};
+const KEY = 'courses.v2';
+const OLD_KEY = 'liste_courses_v1';
+/* Les données vivent sur l'appareil et se synchronisent avec le Drive (sync.js).
+   Alinote : l'ancien fichier du dossier de sauvegarde n'est plus lu qu'une fois, pour reprendre les données. */
+const AL = window.alinote && window.alinote.files, AL_MOD = 'courses', AL_FILE = 'liste_de_courses.json';
+function alRead(){ try{ const t = AL && AL.readSync(AL_MOD, AL_FILE); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+const AD = AliSync.objAdapter({ arrays:{ articles:{p:'a',id:'id'}, prices:{p:'p',id:'id'}, list:{p:'l',id:'a'} }, skip:['phoneAt'] });
+const SYNC = AliSync.create({
+  app:'courses', label:'Courses',
+  toRecords: () => AD.toRecords(S),
+  applyRemote: (view) => {
+    const next = AD.fromRecords(view, S);
+    next.stores = next.stores || []; next.articles = next.articles || []; next.prices = next.prices || []; next.list = next.list || [];
+    if (JSON.stringify(next) === JSON.stringify(S)) return;
+    S = next; saveLocal(); renderAll(); closeJoin();
+  }
+});
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const _nf3 = new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:3});
+const _nf4 = new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:4});
+const nf = { format: v => (Math.abs(v)<0.1 && v!==0) ? _nf4.format(v) : _nf3.format(v) };
+const nq = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3});
+const eur = v => nf.format(v) + ' €';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const today = () => new Date().toISOString().slice(0,10);
+const frDate = d => d ? d.split('-').reverse().join('/') : '';
+
+let S = load(), editingId = null, dateTouched = false;
+S.list = S.list || [];
+if(!S.dateFixed){ S.prices.forEach(p=>{ if(!p.d) p.d=today(); }); S.dateFixed=true; save(); }
+function load(){
+  try{ const r = localStorage.getItem(KEY); if(r){ const d = JSON.parse(r); if(d && d.articles) return d; } }catch(e){}
+  // reprise des données d'avant : Alinote = fichier du dossier de sauvegarde ; navigateur = ancienne clé
+  let d = AL ? alRead() : null;
+  if(!(d && d.articles) && !AL){ try{ d = JSON.parse(localStorage.getItem(OLD_KEY)); }catch(e){ d = null; } }
+  if(d && d.articles){ delete d.phoneAt; try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} return d; }
+  return JSON.parse(JSON.stringify(DEFAULT));
+}
+function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast("Plus de place sur l'appareil."); } }
+function save(){ saveLocal(); SYNC.changed(); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),2200); }
+
+/* ---------- calculs ---------- */
+function artByName(n){ n=norm(String(n||'').trim()); return n ? S.articles.find(a=>norm(a.name)===n) : null; }
+function bshow(m,s){ return (m && norm(m)!==norm(s)) ? m : ''; }
+function brandsOf(id){ return S.prices.filter(p=>p.a===id).map(p=>p.m||'').join(' '); }
+function unitPrice(p){ const u=UNITS[p.u]; return (p.p>0 && p.q>0 && u) ? p.p/(p.q*u[0]) : null; }
+function analyse(aid){
+  const obs = S.prices.filter(p=>p.a===aid).map(p=>({...p, up:unitPrice(p), base:UNITS[p.u]?.[1]})).filter(o=>o.up!==null);
+  if(!obs.length) return null;
+  const cnt = {}; obs.forEach(o=>cnt[o.base]=(cnt[o.base]||0)+1);
+  const base = Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0];
+  const per = {};
+  obs.filter(o=>o.base===base).forEach(o=>{ const c=per[o.s]; if(!c || (o.d||'') >= (c.d||'')) per[o.s]=o; });
+  const list = Object.values(per).sort((x,y)=>x.up-y.up);
+  const best = list[0].up, max = list[list.length-1].up;
+  return { list, best, max, base, mixed:Object.keys(cnt).length>1,
+    winners:list.filter(x=>Math.abs(x.up-best)<1e-9).map(x=>x.s),
+    saving:(list.length>1 && max>0) ? 1-best/max : null };
+}
+
+/* ---------- produit préféré : un article peut forcer une marque (et éventuellement un magasin) ---------- */
+function offersOf(aid){
+  const per={};
+  S.prices.filter(p=>p.a===aid).forEach(p=>{ const up=unitPrice(p); if(up===null) return; const k=p.s+'|'+norm(p.m||''); const c=per[k]; if(!c || (p.d||'')>=(c.d||'')) per[k]={...p, up}; });
+  return Object.values(per).sort((x,y)=>x.up-y.up);
+}
+function prefOffer(a){
+  const pr=a && a.pref; if(!pr) return null;
+  return offersOf(a.id).find(o=>norm(o.m||'')===norm(pr.m||'') && (!pr.s || o.s===pr.s)) || null;
+}
+function offerText(e){ const pack = e.u==='prix déjà unitaire' ? `${eur(e.p)} / unité` : `${eur(e.p)} · ${nq.format(e.q)} ${e.u}`; return (bshow(e.m,e.s) ? e.m+' · ' : '')+pack; }
+function prefLabel(a){ const pr=a && a.pref; if(!pr) return ''; return (pr.m||'sans marque')+(pr.s?' chez '+pr.s:''); }
+
+/* ---------- onglet meilleurs prix ---------- */
+function renderBest(){
+  const rows = S.articles.map(a=>({a, r:analyse(a.id)}));
+  // résumé par magasin (articles comparés dans au moins 2 magasins)
+  const wins = {}; S.stores.forEach(s=>wins[s]=0);
+  let compared = 0;
+  rows.forEach(({r})=>{ if(r && r.list.length>1){ compared++; r.winners.forEach(w=>{ wins[w]=(wins[w]||0)+1; }); } });
+  const maxW = Math.max(1,...Object.values(wins));
+  $('#wins').innerHTML = (S.stores.length && compared>0) ? `<div class="wins"><h2>Quel magasin est le moins cher ?</h2>
+    <p>Nombre d’articles où chaque magasin a le meilleur prix, parmi les ${compared} articles comparés dans au moins 2 magasins.</p>
+    ${Object.entries(wins).sort((x,y)=>y[1]-x[1]).map(([s,n])=>`<div class="row"><span>${esc(s)}</span><div class="track"><i style="width:${n/maxW*100}%"></i></div><b>${n}</b></div>`).join('')}</div>` : '';
+
+  // catégories
+  const cats = [...new Set(S.articles.map(a=>a.cat).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
+  const sel = $('#fcat'), cur = sel.value;
+  sel.innerHTML = '<option value="">Toutes les catégories</option>' + cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  sel.value = cats.includes(cur) ? cur : '';
+
+  const q = norm($('#q').value), cat = sel.value, sort = $('#sort').value;
+  let f = rows.filter(({a})=>(!q || norm(a.name+' '+brandsOf(a.id)).includes(q)) && (!cat || a.cat===cat));
+  const withP = f.filter(x=>x.r), without = f.filter(x=>!x.r);
+  const byName = (x,y)=>x.a.name.localeCompare(y.a.name,'fr');
+  if(sort==='eco') withP.sort((x,y)=>((y.r.saving??-1)-(x.r.saving??-1))||byName(x,y));
+  else if(sort==='cat') withP.sort((x,y)=>(x.a.cat||'').localeCompare(y.a.cat||'','fr')||byName(x,y));
+  else withP.sort(byName);
+  without.sort(byName);
+
+  $('#list').innerHTML = withP.length ? withP.map(({a,r})=>{
+    const unit = '€/'+r.base;
+    const bars = r.list.length>1 ? r.list.map(o=>`<div class="b ${r.winners.includes(o.s)?'win':''}"><span title="${esc(o.s)}${bshow(o.m,o.s)?' · '+esc(o.m):''}">${esc(o.s)}</span><div><div class="bar" style="width:${Math.max(6,o.up/r.max*100)}%"></div></div><em>${nf.format(o.up)}</em></div>`).join('')
+      : `<div class="solo">Un seul magasin relevé : ajoute d’autres prix pour comparer.</div>`;
+    return `<article class="item"><div><div class="name">${esc(a.name)}</div><div class="cat">${esc(a.cat)||'Sans catégorie'}</div></div>
+      <div class="best"><div class="price">${nf.format(r.best)} <small>${esc(unit)}</small></div>
+        <div class="where">${r.list.filter(o=>r.winners.includes(o.s)).map(o=>esc(o.s)+(bshow(o.m,o.s)?` <span class="br">· ${esc(o.m)}</span>`:'')).join(', ')}</div>
+        ${r.saving!==null && r.saving>0.0005 ? `<span class="eco">−${Math.round(r.saving*100)} % vs le plus cher</span>`:''}
+        ${r.mixed ? `<span class="warn">Unités mélangées : seule l’unité la plus fréquente est comparée</span>`:''}</div>
+      <div class="bars">${bars}</div></article>`;
+  }).join('') : `<div class="vide">Aucun article à afficher.</div>`;
+  $('#bestnote').innerHTML = without.length ? `${without.length} article${without.length>1?'s':''} sans prix relevé : ${without.map(x=>esc(x.a.name)).join(', ')}.` : '';
+}
+
+/* ---------- onglet base de données ---------- */
+function fillSelects(){
+  const arts = [...S.articles].sort((x,y)=>x.name.localeCompare(y.name,'fr'));
+  const fs=$('#f-store'), fu=$('#f-unit');
+  const vs=fs.value, vu=fu.value||'kg';
+  $('#artlist').innerHTML = arts.map(a=>`<option value="${esc(a.name)}">`).join('');
+  fs.innerHTML = S.stores.map(s=>`<option>${esc(s)}</option>`).join('');
+  fu.innerHTML = Object.keys(UNITS).map(u=>`<option>${esc(u)}</option>`).join('');
+  if(S.stores.includes(vs)) fs.value=vs;
+  fu.value = vu;
+  $('#brands').innerHTML = [...new Set(S.prices.map(p=>p.m).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr')).map(b=>`<option value="${esc(b)}">`).join('');
+  $('#cats').innerHTML = [...new Set(S.articles.map(a=>a.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+}
+function updatePreview(){
+  const p=parseFloat($('#f-price').value), q=parseFloat($('#f-qty').value), u=UNITS[$('#f-unit').value];
+  const el=$('#preview');
+  if(p>0 && q>0 && u){ el.className='preview'; el.textContent = `${eur(p)} pour ${nq.format(q)} ${$('#f-unit').value==='prix déjà unitaire'?'(unité)':$('#f-unit').value}  →  ${nf.format(p/(q*u[0]))} €/${u[1]}`; }
+  else { el.className='preview off'; el.textContent='Renseigne le prix et la quantité pour voir le prix unitaire.'; }
+}
+function prefillBrand(){
+  if(editingId) return;
+  const art=artByName($('#f-art').value), s=$('#f-store').value, a=art?art.id:null;
+  const last=[...S.prices].reverse().find(p=>p.a===a && p.s===s && p.m);
+  $('#f-brand').value = last ? last.m : '';
+}
+function resetForm(keep){
+  editingId=null;
+  $('#f-price').value=''; $('#f-qty').value=''; $('#f-art').value=''; prefillBrand();
+  if(!dateTouched){ $('#f-date').value=today(); }
+  $('#formtitle').textContent='Ajouter un prix'; $('#f-save').textContent='Ajouter le prix'; $('#f-cancel').hidden=true;
+  updatePreview();
+}
+function renderPrices(){
+  const q = norm($('#pq').value);
+  const an = id => S.articles.find(a=>a.id===id)?.name || '(article supprimé)';
+  const rows = S.prices.map((p,i)=>({p,i})).filter(({p})=>!q || norm(an(p.a)).includes(q) || norm(p.s).includes(q) || norm(p.m||'').includes(q))
+    .sort((x,y)=>((y.p.d||'').localeCompare(x.p.d||''))||(y.i-x.i));
+  const shown = rows.slice(0,300);
+  $('#ptable').innerHTML = shown.map(({p})=>{
+    const up=unitPrice(p), u=UNITS[p.u];
+    return `<tr class="${p.id===editingId?'editing':''}"><td>${esc(an(p.a))}${bshow(p.m,p.s)?` <span class="br">${esc(p.m)}</span>`:''}</td><td>${esc(p.s)}</td><td class="num">${eur(p.p)}</td><td class="num">${nq.format(p.q)}</td><td>${esc(p.u)}</td>
+      <td class="num"><b>${up!==null ? nf.format(up)+' €/'+u[1] : '—'}</b></td><td>${frDate(p.d)}</td>
+      <td style="white-space:nowrap"><button class="btn small" data-edit="${p.id}">Modifier</button> <button class="btn small danger" data-delp="${p.id}">Supprimer</button></td></tr>`;
+  }).join('') || `<tr><td colspan="8" class="note">Aucun relevé.</td></tr>`;
+  $('#pnote').textContent = rows.length>shown.length ? `Les ${shown.length} relevés les plus récents sont affichés sur ${rows.length}. Utilise le filtre pour retrouver les autres.` : `${rows.length} relevé${rows.length>1?'s':''}, du plus récent au plus ancien.`;
+}
+function renderArticles(){
+  $('#atable').innerHTML = [...S.articles].sort((x,y)=>x.name.localeCompare(y.name,'fr')).map(a=>{
+    const n=S.prices.filter(p=>p.a===a.id).length;
+    return `<tr><td><input type="text" value="${esc(a.name)}" data-an="${a.id}" aria-label="Nom"></td>
+      <td><input type="text" value="${esc(a.cat)}" list="cats" data-ac="${a.id}" aria-label="Catégorie"></td>
+      <td class="num">${n}</td><td><button class="btn small danger" data-dela="${a.id}">Supprimer</button></td></tr>`;
+  }).join('') || `<tr><td colspan="4" class="note">Aucun article.</td></tr>`;
+}
+function renderStores(){
+  $('#schips').innerHTML = S.stores.map(s=>`<span class="chip">${esc(s)} <button data-dels="${esc(s)}" aria-label="Supprimer ${esc(s)}">×</button></span>`).join('') || '<span class="note">Aucun magasin.</span>';
+}
+function renderAll(){ S.list=S.list||[]; fillSelects(); renderBest(); renderShopList(); renderShopPick(); renderPrices(); renderArticles(); renderStores(); updatePreview(); }
+
+/* ---------- actions ---------- */
+function setTab(t){
+  ['best','shop','db'].forEach(k=>{ $('#tab-'+k).hidden = k!==t; $('#t-'+k).setAttribute('aria-selected', k===t); });
+  if(t==='best') renderBest();
+  if(t==='db' && !dateTouched && !editingId) $('#f-date').value=today();
+}
+function setSub(s){
+  ['prix','articles','magasins'].forEach(k=>{ $('#sub-'+k).hidden = k!==s; });
+  document.querySelectorAll('[data-sub]').forEach(b=>b.setAttribute('aria-selected', b.dataset.sub===s));
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>setSub(b.dataset.sub));
+['#q','#fcat','#sort'].forEach(s=>$(s).addEventListener('input',renderBest));
+$('#pq').addEventListener('input',renderPrices);
+['#f-price','#f-qty','#f-unit'].forEach(s=>$(s).addEventListener('input',updatePreview));
+$('#f-art').addEventListener('input',prefillBrand); $('#f-store').addEventListener('change',prefillBrand);
+
+$('#f-save').onclick = () => {
+  const name=$('#f-art').value.trim(), s=$('#f-store').value, p=parseFloat($('#f-price').value), q=parseFloat($('#f-qty').value), u=$('#f-unit').value, d=$('#f-date').value, m=$('#f-brand').value.trim();
+  if(!name || !s){ toast('Écris ou choisis un article, et choisis un magasin.'); return; }
+  if(!(p>0) || !(q>0)){ toast('Le prix et la quantité doivent être supérieurs à 0.'); return; }
+  const rec = editingId ? S.prices.find(x=>x.id===editingId) : null;
+  let art = artByName(name), msg = '';
+  if(!art){
+    const old = rec ? S.articles.find(x=>x.id===rec.a) : null;
+    const nOld = old ? S.prices.filter(x=>x.a===old.id).length : 0;
+    if(old && nOld<=1){ old.name=name; art=old; msg=' · article renommé'; }
+    else if(old && confirm(`Renommer l’article « ${old.name} » en « ${name} » pour ses ${nOld} relevés ?\n\nOK = renommer partout. Annuler = autre choix.`)){ old.name=name; art=old; msg=' · article renommé'; }
+    else if(old && !confirm(`Créer plutôt un nouvel article « ${name} » pour ce seul relevé ?`)){ return; }
+    if(!art){ art={id:uid(),name,cat:''}; S.articles.push(art); msg=' · nouvel article créé'; }
+  }
+  if(rec){ Object.assign(rec,{a:art.id,s,p,q,u,d,m}); toast('Prix modifié'+msg); }
+  else { S.prices.push({id:uid(),a:art.id,s,p,q,u,d,m}); toast('Prix ajouté'+msg); }
+  save(); resetForm(true); renderAll(); $('#f-art').focus();
+};
+$('#f-cancel').onclick = () => { resetForm(true); renderPrices(); };
+
+$('#ptable').addEventListener('click', e => {
+  const ed=e.target.closest('[data-edit]'), dl=e.target.closest('[data-delp]');
+  if(ed){
+    const p=S.prices.find(x=>x.id===ed.dataset.edit); editingId=p.id;
+    $('#f-art').value=(S.articles.find(x=>x.id===p.a)||{}).name||''; $('#f-store').value=p.s; $('#f-price').value=p.p; $('#f-qty').value=p.q; $('#f-unit').value=p.u; $('#f-date').value=p.d||''; $('#f-brand').value=p.m||'';
+    $('#formtitle').textContent='Modifier le prix'; $('#f-save').textContent='Enregistrer'; $('#f-cancel').hidden=false;
+    updatePreview(); renderPrices(); window.scrollTo({top:0,behavior:'smooth'});
+  }
+  if(dl && confirm('Supprimer ce relevé de prix ?')){
+    S.prices=S.prices.filter(x=>x.id!==dl.dataset.delp); if(editingId===dl.dataset.delp) resetForm(true);
+    save(); renderAll();
+  }
+});
+
+$('#n-add').onclick = () => {
+  const n=$('#n-art').value.trim(), c=$('#n-cat').value.trim();
+  if(!n){ toast('Donne un nom à l’article.'); return; }
+  if(S.articles.some(a=>norm(a.name)===norm(n))){ toast('Cet article existe déjà.'); return; }
+  S.articles.push({id:uid(),name:n,cat:c}); save();
+  $('#n-art').value=''; renderAll(); toast('Article ajouté'); $('#n-art').focus();
+};
+$('#n-art').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#n-add').click(); });
+$('#atable').addEventListener('change', e => {
+  const t=e.target, id=t.dataset.an||t.dataset.ac; if(!id) return;
+  const a=S.articles.find(x=>x.id===id);
+  if(t.dataset.an){
+    const v=t.value.trim();
+    if(!v || S.articles.some(x=>x.id!==id && norm(x.name)===norm(v))){ toast('Nom vide ou déjà utilisé.'); t.value=a.name; return; }
+    a.name=v;
+  } else a.cat=t.value.trim();
+  save(); fillSelects(); renderPrices(); renderBest();
+});
+$('#atable').addEventListener('click', e => {
+  const b=e.target.closest('[data-dela]'); if(!b) return;
+  const a=S.articles.find(x=>x.id===b.dataset.dela), n=S.prices.filter(p=>p.a===a.id).length;
+  if(confirm(`Supprimer « ${a.name} »${n?` et ses ${n} prix relevés`:''} ?`)){
+    S.articles=S.articles.filter(x=>x.id!==a.id); S.prices=S.prices.filter(p=>p.a!==a.id); S.list=S.list.filter(x=>x.a!==a.id); save(); renderAll();
+  }
+});
+
+$('#s-add').onclick = () => {
+  const n=$('#n-store').value.trim();
+  if(!n){ toast('Donne un nom au magasin.'); return; }
+  if(S.stores.some(s=>norm(s)===norm(n))){ toast('Ce magasin existe déjà.'); return; }
+  S.stores.push(n); save(); $('#n-store').value=''; renderAll(); toast('Magasin ajouté'); $('#n-store').focus();
+};
+$('#n-store').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#s-add').click(); });
+$('#schips').addEventListener('click', e => {
+  const b=e.target.closest('[data-dels]'); if(!b) return;
+  const s=b.dataset.dels, n=S.prices.filter(p=>p.s===s).length;
+  if(confirm(`Supprimer « ${s} »${n?` et ses ${n} prix relevés`:''} ?`)){
+    S.stores=S.stores.filter(x=>x!==s); S.prices=S.prices.filter(p=>p.s!==s); save(); renderAll();
+  }
+});
+
+$('#exp').onclick = () => {
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='liste_de_courses_sauvegarde.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast('Sauvegarde exportée');
+};
+$('#imp').onclick = () => $('#file').click();
+$('#file').onchange = e => {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload = () => {
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d.stores)||!Array.isArray(d.articles)||!Array.isArray(d.prices)) throw 0;
+      if(!confirm('Remplacer les données actuelles par celles de ce fichier ?')) return;
+      S=d; S.list=S.list||[]; save(); resetForm(true); renderAll(); toast('Sauvegarde importée');
+    }catch(_){ toast('Fichier non reconnu.'); }
+  };
+  r.readAsText(f); e.target.value='';
+};
+
+/* ---------- courses ---------- */
+const bestHint = a => { const r=analyse(a.id); return r ? `${nf.format(r.best)} €/${r.base} · ${r.winners[0]}${bshow(r.list[0].m,r.list[0].s)?' ('+r.list[0].m+')':''}` : 'Pas de prix'; };
+function updateBadge(){ $('#shopcount').textContent = S.list.length ? `(${S.list.length})` : ''; }
+function renderShopList(){
+  updateBadge();
+  const total=S.list.length, done=S.list.filter(x=>x.done).length;
+  $('#progress').innerHTML = total ? `<div class="txt">${done} sur ${total} dans le chariot</div><div class="track"><i style="width:${done/total*100}%"></i></div>` : '';
+  const mode=$('#gmode').value;
+  const items=S.list.map(x=>{ const a=S.articles.find(a=>a.id===x.a); return a?{x,a,r:analyse(a.id)}:null; }).filter(Boolean);
+  if(!items.length){
+    $('#shoplist').innerHTML = `<div class="vide">Ta liste est vide.<br><br><button class="btn primary" id="gopick">Choisir des articles</button></div>`;
+    return;
+  }
+  items.forEach(it=>{ it.pf=prefOffer(it.a); });
+  const cnt={}; items.forEach(it=>{ if(it.r && !it.pf) it.r.winners.forEach(w=>cnt[w]=(cnt[w]||0)+1); });
+  const storeOf = it => it.r.winners.slice().sort((a,b)=>(cnt[b]-cnt[a])||a.localeCompare(b,'fr'))[0];
+  const groups={};
+  items.forEach(it=>{
+    const k = mode==='store' ? (it.pf ? it.pf.s : it.r ? storeOf(it) : 'Sans prix relevé') : (it.a.cat || 'Sans catégorie');
+    it.e = it.pf || (it.r ? ((mode==='store' && it.r.list.find(o=>o.s===k)) || it.r.list[0]) : null);
+    (groups[k]=groups[k]||[]).push(it);
+  });
+  const lineSum = arr => arr.reduce((s,it)=>s+(it.e?it.e.p*(it.x.n||1):0),0);
+  const sumAll = lineSum(items), sumDone = lineSum(items.filter(it=>it.x.done));
+  const approx = items.filter(it=>it.e && it.e.u==='prix déjà unitaire').length, noPrice = items.filter(it=>!it.e).length;
+  $('#progress').innerHTML = `<div class="txt">${done} sur ${total} dans le chariot</div><div class="track"><i style="width:${done/total*100}%"></i></div>
+    <div class="totals"><div><small>Total estimé</small><b>${eur(sumAll)}</b></div><div><small>Dans le chariot</small><b>${eur(sumDone)}</b></div></div>
+    ${(approx||noPrice)?`<p class="note" style="margin:8px 0 0">${approx?`Total approximatif : ${approx} article${approx>1?'s':''} sans vrai prix de produit (prix repris de l’ancien tableau). `:''}${noPrice?`${noPrice} article${noPrice>1?'s':''} sans prix non compté${noPrice>1?'s':''}.`:''}</p>`:''}`;
+  const lineText = (e,n) => { const pack = e.u==='prix déjà unitaire' ? `${eur(e.p)} / unité` : `${eur(e.p)} · ${nq.format(e.q)} ${e.u}`; const pk = (bshow(e.m,e.s) ? e.m+' · ' : '')+pack; return n>1 ? `${pk} → ${eur(e.p*n)}` : pk; };
+  const last = k => k==='Sans prix relevé' || k==='Sans catégorie';
+  const keys=Object.keys(groups).sort((x,y)=> last(x)-last(y) || x.localeCompare(y,'fr'));
+  $('#shoplist').innerHTML = keys.map(k=>{
+    const g=groups[k].sort((x,y)=>(x.x.done-y.x.done)||x.a.name.localeCompare(y.a.name,'fr'));
+    const gd=g.filter(i=>i.x.done).length;
+    return `<div class="group"><h3>${esc(k)} <span>${gd}/${g.length}${lineSum(g)?' · '+eur(lineSum(g)):''}</span></h3>${g.map(({x,a,r,e})=>`
+      <div class="shopitem ${x.done?'done':''}"><label><input type="checkbox" data-tick="${a.id}" ${x.done?'checked':''}>
+        <span class="sn">${esc(a.name)}<small class="sp">${it_pf(a,e)}${e?esc(lineText(e,x.n||1)):(a.pref?'<span class="star">★ '+esc(prefLabel(a))+' : pas de prix relevé</span>':'')}</small></span></label>
+        <button class="pf${a.pref?' on':''}" data-pref="${a.id}" title="${a.pref?'Ton choix : '+esc(prefLabel(a)):'Choisir un produit précis (marque, magasin)'}" aria-label="Choisir le produit pour ${esc(a.name)}">★</button>
+        <div class="qty"><button data-dec="${a.id}" aria-label="Diminuer la quantité de ${esc(a.name)}">−</button><b>${x.n||1}</b><button data-inc="${a.id}" aria-label="Augmenter la quantité de ${esc(a.name)}">+</button></div>
+        <button class="rm" data-rm="${a.id}" aria-label="Retirer ${esc(a.name)} de la liste">×</button></div>`).join('')}</div>`;
+  }).join('');
+}
+function it_pf(a,e){ return (a.pref && e) ? '<span class="star">★ ton choix</span> · ' + (mode_store()?'':esc(e.s)+' · ') : ''; }
+function mode_store(){ const g=$('#gmode'); return g && g.value==='store'; }
+function renderShopPick(){
+  const cats=[...new Set(S.articles.map(a=>a.cat).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
+  const sel=$('#scat'), cur=sel.value;
+  sel.innerHTML='<option value="">Toutes les catégories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  sel.value=cats.includes(cur)?cur:'';
+  const q=norm($('#sq').value), cat=sel.value, inList=new Set(S.list.map(x=>x.a));
+  const rows=S.articles.filter(a=>(!q||norm(a.name+' '+brandsOf(a.id)).includes(q))&&(!cat||a.cat===cat)).sort((x,y)=>x.name.localeCompare(y.name,'fr'));
+  $('#picklist').innerHTML = rows.map(a=>`<label class="pick"><input type="checkbox" data-pick="${a.id}" ${inList.has(a.id)?'checked':''}>
+    <span>${esc(a.name)}<small>${esc(a.cat)||'Sans catégorie'}</small></span><em>${esc(bestHint(a))}</em></label>`).join('') || '<div class="vide" style="border:0">Aucun article.</div>';
+}
+function setShop(s){
+  $('#shop-list').hidden = s!=='list'; $('#shop-pick').hidden = s!=='pick';
+  document.querySelectorAll('[data-shop]').forEach(b=>b.setAttribute('aria-selected', b.dataset.shop===s));
+  if(s==='list') renderShopList(); else renderShopPick();
+}
+document.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>setShop(b.dataset.shop));
+$('#gmode').addEventListener('input',renderShopList);
+['#sq','#scat'].forEach(s=>$(s).addEventListener('input',renderShopPick));
+$('#picklist').addEventListener('change', e => {
+  const id=e.target.dataset.pick; if(!id) return;
+  if(e.target.checked){ if(!S.list.some(x=>x.a===id)) S.list.push({a:id,done:false,n:1}); }
+  else S.list=S.list.filter(x=>x.a!==id);
+  save(); updateBadge();
+});
+$('#shoplist').addEventListener('change', e => {
+  const id=e.target.dataset.tick; if(!id) return;
+  const it=S.list.find(x=>x.a===id); if(it){ it.done=e.target.checked; save(); renderShopList(); }
+});
+$('#shoplist').addEventListener('click', e => {
+  if(e.target.closest('#gopick')){ setShop('pick'); return; }
+  const inc=e.target.closest('[data-inc]'), dec=e.target.closest('[data-dec]');
+  if(inc||dec){
+    const it=S.list.find(x=>x.a===(inc||dec).dataset[inc?'inc':'dec']);
+    if(it){ it.n=Math.min(99,Math.max(1,(it.n||1)+(inc?1:-1))); save(); renderShopList(); }
+    return;
+  }
+  const rm=e.target.closest('[data-rm]');
+  if(rm){ S.list=S.list.filter(x=>x.a!==rm.dataset.rm); save(); renderShopList(); }
+});
+$('#untick').onclick = () => { S.list.forEach(x=>x.done=false); save(); renderShopList(); };
+$('#rmdone').onclick = () => { const n=S.list.filter(x=>x.done).length; if(!n){ toast('Aucun article coché.'); return; } S.list=S.list.filter(x=>!x.done); save(); renderShopList(); toast(n+' article'+(n>1?'s':'')+' retiré'+(n>1?'s':'')); };
+$('#clearall').onclick = () => { if(S.list.length && confirm('Vider toute la liste de courses ?')){ S.list=[]; save(); renderShopList(); } };
+
+$('#f-date').addEventListener('input',()=>{ dateTouched=true; });
+$('#f-date').value = today();
+$('#f-unit').value = 'kg';
+renderAll();
+
+/* ---------- choix du produit préféré ---------- */
+const pop=document.createElement('div'); pop.id='prefpop'; pop.hidden=true; document.body.appendChild(pop);
+function openPref(aid, btn){
+  const a=S.articles.find(x=>x.id===aid); if(!a) return;
+  const L=offersOf(aid), pr=a.pref||null;
+  const brands={}; L.forEach(o=>{ const k=norm(o.m||''); (brands[k]=brands[k]||[]).push(o); });
+  const isCur=(m,st)=> pr && norm(pr.m||'')===norm(m||'') && (pr.s||'')===(st||'');
+  let h='<h4>'+esc(a.name)+'</h4><p class="hint">Choisis le produit que tu veux voir dans ta liste, même s\'il n\'est pas le moins cher.</p>';
+  h+='<button type="button" data-pm="" class="'+(pr?'':'cur')+'">Automatique : le moins cher<small>'+(L[0]?esc(L[0].s)+' · '+eur(L[0].p):'')+'</small></button>';
+  if(!L.length) h+='<p class="hint" style="margin-top:8px">Aucun prix relevé pour cet article : ajoute d\'abord un prix avec sa marque dans la base de données.</p>';
+  Object.values(brands).forEach(arr=>{
+    const m=arr[0].m||'';
+    h+='<div class="grp">'+esc(m||'Sans marque')+'</div>';
+    if(arr.length>1) h+='<button type="button" data-pm="'+esc(m)+'" data-ps="" class="'+(isCur(m,'')?'cur':'')+'">★ '+esc(m||'Sans marque')+' · magasin le moins cher<small>'+esc(arr[0].s)+' · '+eur(arr[0].p)+'</small></button>';
+    arr.forEach(o=>{ h+='<button type="button" data-pm="'+esc(m)+'" data-ps="'+esc(o.s)+'" class="'+(isCur(m,o.s)||(arr.length===1&&isCur(m,''))?'cur':'')+'">★ '+esc(m||'Sans marque')+' chez '+esc(o.s)+'<small>'+esc(offerText(o))+'</small></button>'; });
+  });
+  pop.innerHTML=h; pop.dataset.a=aid; pop.hidden=false;
+  const r=btn.getBoundingClientRect(), w=pop.offsetWidth, hh=pop.offsetHeight;
+  pop.style.left=Math.max(8,Math.min(r.right-w, innerWidth-w-8))+'px';
+  pop.style.top=(r.bottom+6+hh>innerHeight ? Math.max(8,r.top-hh-6) : r.bottom+6)+'px';
+}
+document.addEventListener('click', e=>{
+  const b=e.target.closest('[data-pref]');
+  if(b){ e.preventDefault(); e.stopPropagation(); if(!pop.hidden && pop.dataset.a===b.dataset.pref){ pop.hidden=true; return; } openPref(b.dataset.pref, b); return; }
+  const o=e.target.closest('#prefpop [data-pm]');
+  if(o){
+    const a=S.articles.find(x=>x.id===pop.dataset.a);
+    if(a){ if(o.dataset.pm===''&&!o.hasAttribute('data-ps')) delete a.pref; else a.pref={m:o.dataset.pm, s:o.dataset.ps||''}; save(); renderShopList(); toast(a.pref?'Ton choix : '+prefLabel(a):'Retour au moins cher'); }
+    pop.hidden=true; return;
+  }
+  if(!pop.hidden && !pop.contains(e.target)) pop.hidden=true;
+}, true);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') pop.hidden=true; });
+
+/* ---------- téléphone : la liste de courses d'abord ; premier lancement = rejoindre ---------- */
+let joinBox=null;
+function closeJoin(){ if(joinBox){ joinBox.remove(); joinBox=null; } }
+if(!AliSync.isAlinote){
+  setTab('shop');
+  if(!SYNC.connected && !S.articles.length){
+    joinBox=document.createElement('div'); joinBox.className='joinbox';
+    joinBox.innerHTML='<div><h2>Bienvenue !</h2><p>Cette liste de courses se partage avec ton foyer. Pour commencer, ouvre le <b>lien d’invitation</b> qu’on t’a envoyé.</p><button class="btn primary" type="button">J’ai un lien d’invitation</button></div>';
+    joinBox.querySelector('button').onclick=()=>SYNC.openPanel();
+    document.body.appendChild(joinBox);
+  }
+}
+</script>
+</body>
+</html>
